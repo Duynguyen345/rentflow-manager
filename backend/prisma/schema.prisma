@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  LANDLORD
+  TENANT
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  fullName  String
+  role      Role     @default(TENANT)
+  createdAt DateTime @default(now())
+}
+
+model Room {
+  id        Int        @id @default(autoincrement())
+  code      String     @unique
+  price     Int
+  area      Float
+  status    RoomStatus @default(AVAILABLE)
+  createdAt DateTime   @default(now())
+}
