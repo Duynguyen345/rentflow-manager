@@ -18,20 +18,129 @@ enum RoomStatus {
   MAINTENANCE
 }
 
+enum ContractStatus {
+  ACTIVE
+  ENDED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+  OVERDUE
+}
+
+enum MaintenanceStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+}
+
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  fullName  String
-  role      Role     @default(TENANT)
-  createdAt DateTime @default(now())
+  id                  Int                  @id @default(autoincrement())
+  email               String               @unique
+  password            String
+  fullName            String
+  phone               String?
+  role                Role                 @default(TENANT)
+  createdAt           DateTime             @default(now())
+
+  contractTenants     ContractTenant[]
+  maintenanceRequests MaintenanceRequest[]
 }
 
 model Room {
-  id        Int        @id @default(autoincrement())
-  code      String     @unique
-  price     Int
-  area      Float
-  status    RoomStatus @default(AVAILABLE)
-  createdAt DateTime   @default(now())
+  id                  Int                  @id @default(autoincrement())
+  code                String               @unique
+  price               Int
+  area                Float
+  status              RoomStatus           @default(AVAILABLE)
+  createdAt           DateTime             @default(now())
+
+  contracts           Contract[]
+  utilityReadings     UtilityReading[]
+  maintenanceRequests MaintenanceRequest[]
+}
+
+model Contract {
+  id           Int              @id @default(autoincrement())
+  roomId       Int
+  startDate    DateTime
+  endDate      DateTime
+  deposit      Int
+  monthlyRent  Int
+  electricRate Int              @default(3500)
+  waterRate    Int              @default(20000)
+  status       ContractStatus   @default(ACTIVE)
+  createdAt    DateTime         @default(now())
+
+  room         Room             @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  tenants      ContractTenant[]
+  invoices     Invoice[]
+
+  @@index([roomId, status])
+}
+
+model ContractTenant {
+  id         Int       @id @default(autoincrement())
+  contractId Int
+  tenantId   Int
+  isPrimary  Boolean   @default(false)
+  joinedAt   DateTime  @default(now())
+  leftAt     DateTime?
+
+  contract   Contract  @relation(fields: [contractId], references: [id], onDelete: Restrict)
+  tenant     User      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([contractId, tenantId])
+}
+
+model UtilityReading {
+  id          Int      @id @default(autoincrement())
+  roomId      Int
+  month       Int
+  year        Int
+  oldElectric Int
+  newElectric Int
+  oldWater    Int
+  newWater    Int
+  recordedAt  DateTime @default(now())
+
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@unique([roomId, month, year])
+}
+
+model Invoice {
+  id                Int           @id @default(autoincrement())
+  contractId        Int
+  month             Int
+  year              Int
+  roomFee           Int
+  electricUnitPrice Int
+  waterUnitPrice    Int
+  electricFee       Int
+  waterFee          Int
+  otherFee          Int           @default(0)
+  totalAmount       Int
+  status            InvoiceStatus @default(UNPAID)
+  paidAt            DateTime?
+  createdAt         DateTime      @default(now())
+
+  contract          Contract      @relation(fields: [contractId], references: [id], onDelete: Restrict)
+
+  @@unique([contractId, month, year])
+}
+
+model MaintenanceRequest {
+  id          Int               @id @default(autoincrement())
+  roomId      Int
+  tenantId    Int
+  title       String
+  description String
+  status      MaintenanceStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  room        Room              @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  tenant      User              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
 }
